@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Order: Make the sentence</title>
+<meta name="description" content="A listening and word-order game for young English learners. The child taps word cards to put them in the right order and make a sentence, sometimes filling only part of a sentence, from short sentences up to Eiken Grade 3 grammar. Like a sentence scramble or word-order puzzle, with levels, scores, and sentences to practice again.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f3e46">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#151d20);--ink:light-dark(#1f2b30,#e8f2f0);--card:light-dark(#ffffff,#1f2a2e);--main:light-dark(#2f3e46,#9fb3bb);--acc:#84dcc6;--ok:#1f9d55;--ng:#d93a2f;--line:light-dark(#d5e0de,#33454b);--soft:light-dark(#e2ecea,#26353a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.1;margin:0}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#2f3e46;color:#fff;border-bottom:6px solid var(--acc)}
+header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:22px}
+header h1{font-size:clamp(28px,6vw,44px)}
+header p{margin:4px 0 0;opacity:.9}
+.badge{background:var(--acc);color:#0f2d26;border-radius:999px;padding:6px 14px;font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.bar label{font-weight:600;font-size:15px}
+select,.btn{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:6px 12px;font-size:16px}
+.btn.main{background:#2f3e46;border-color:#2f3e46;color:#fff;font-weight:700}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#0f2d26;font-weight:700}
+h2{font-size:22px;margin:22px 0 10px}
+.lv{font-size:15px;font-weight:700;margin:16px 0 8px;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.set{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;min-height:88px;display:flex;flex-direction:column;gap:4px}
+.set b{font-size:19px}
+.set small{opacity:.75;font-size:13px}
+.set.done{border-color:var(--ok)}
+.set .sc{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips span{background:var(--card);border:2px solid var(--ng);border-radius:12px;padding:4px 10px;font-size:15px}
+</style>
+<header><div class="wrap">
+<div><h1>Word Order</h1><p>Put the cards in order · <span id="sub"></span></p></div>
+<span class="badge" id="totalBadge"></span>
+</div></header>
+
+<main class="wrap">
+<section id="home">
+<div class="bar">
+<label for="voice">Voice</label><select id="voice"></select>
+<label for="speed">Speed</label><select id="speed"><option value="0.75">Slow</option><option value="0.9" selected>Normal</option><option value="1.05">Fast</option></select>
+</div>
+<div id="levels"></div>
+<h2>Sentences to practice</h2>
+<p id="learnNote">Finish a set to see the sentences to practice here.</p>
+<div class="bar"><button class="btn acc" id="learnBtn">Practice these sentences</button></div>
+<div id="learnList" class="chips"></div>
+<h2>結果を送る(保護者の方へ)</h2>
+<p style="font-size:15px;margin-bottom:4px">「結果を送る」を押すと、解いたセットの点数と、まだ練習が必要な文をLINEなどで送れます(送れないときはコピーされます)。</p>
+<div class="bar"><button class="btn main" id="sendBtn">結果を送る</button><span id="copied" style="font-size:15px"></span></div>
+<h2>リセット</h2>
+<div class="bar"><button class="btn" id="resetBtn" style="border-color:var(--ng);color:var(--ng);font-weight:700">結果をすべてリセット</button></div>
+<div id="resetBox" class="hide" style="background:var(--card);border:2px solid var(--ng);border-radius:16px;padding:16px">
+<p style="margin-top:0"><b>すべてのセットの点数と「Sentences to practice」を消します。</b>元には戻せません。</p>
+<div class="bar"><button class="btn" id="resetNo">やめる</button><button class="btn" id="resetYes" style="background:var(--ng);border-color:var(--ng);color:#fff;font-weight:700">リセットする</button></div>
+</div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 14px;flex-wrap:wrap}
+.prog{height:10px;background:var(--soft);border-radius:9px;overflow:hidden;flex:1 1 160px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.q{background:var(--card);border-radius:22px;border:2px solid var(--line);padding:clamp(16px,4vw,28px)}
+.head{display:flex;gap:14px;align-items:center}
+.hear{background:var(--acc);border:0;border-radius:50%;width:60px;height:60px;font-size:26px;flex:none}
+.tag{font-size:13px;background:var(--soft);border-radius:8px;padding:2px 8px;font-weight:600}
+.prompt{margin:4px 0 0;font-weight:600}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 14px;font-size:clamp(19px,4.6vw,23px);font-weight:600}
+.line .fixed{padding:2px 0}
+.ans{min-height:66px;flex:1 1 220px;padding:8px;border:3px dashed var(--line);border-radius:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.line.full .ans{flex-basis:100%}
+.ans.ok{border-color:var(--ok);border-style:solid}
+.ans.ng{border-color:var(--ng);border-style:solid}
+.ans .end{font-size:26px;font-weight:700;opacity:.6;margin-left:auto}
+#post .end{font-size:inherit}
+.pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:56px}
+.tile{min-height:50px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--soft);font-size:clamp(18px,4.4vw,22px);font-weight:600}
+.ans .tile{background:var(--card);border-color:#2f3e46}
+.tile:disabled{opacity:.25}
+.fb{margin-top:16px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.fb h3{font-size:22px}
+.fb p{font-size:20px;margin:8px 0 0}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+</style>
+<section id="quiz" class="hide">
+<div class="top"><button class="btn" id="quit">← Sets</button><b id="qNum"></b><div class="prog"><i id="progBar"></i></div></div>
+<div class="q">
+<div class="head"><div><span class="tag" id="tag"></span><p class="prompt" id="prompt"></p></div></div>
+<div class="line" id="line"><span id="pre"></span><div class="ans" id="ans"></div><span id="post"></span></div>
+<div class="pool" id="pool"></div>
+<div class="fb hide" id="fb"><h3 id="fbTitle"></h3><p id="fbText"></p></div>
+<div class="row" id="ctrl"><button class="btn" id="clear">Clear</button><button class="btn" id="idk">I don't know</button><button class="btn main" id="check">Check</button></div>
+<div class="row hide" id="ctrl2"><button class="btn main" id="next">Next →</button></div>
+</div>
+</section>
+
+<style>
+.res{background:var(--card);border-radius:22px;border:2px solid var(--line);padding:24px;text-align:center}
+.big{font-size:clamp(48px,12vw,84px);color:var(--main);font-weight:700}
+.miss{text-align:left;margin:16px 0 0;padding:0;list-style:none}
+.miss li{padding:10px 0;border-top:1px solid var(--line)}
+</style>
+<section id="result" class="hide">
+<div class="res">
+<h2 id="rTitle" style="margin-top:0"></h2>
+<div class="big" id="rScore"></div>
+<p id="rMsg"></p>
+<ul class="miss" id="rMiss"></ul>
+<div class="bar" style="justify-content:center"><button class="btn acc" id="retry">Try the missed sentences again</button><button class="btn main" id="home2">Back to sets</button><button class="btn" id="rReset">このセットの結果を消す</button></div>
+</div>
+</section>
+</main>
+
+<script type="text/plain" id="data">1|be|I am a student.
+1|be|My mother is a nurse.
+1|be|They are my friends.
+1|be|This is my new bag.
+1|be|Is this your pencil?
+1|be|Are you hungry now?
+1|be|My cat is very cute.
+1|be|We are [in the same class].
+1|present|I like apples very much.
+1|present|My brother plays soccer.
+1|present|We eat lunch at noon.
+1|present|Do you like music?
+1|present|Does your sister play tennis?
+1|present|I don't like snakes.
+1|present|She doesn't drink coffee.
+1|present|Ken walks [to school every day].
+1|question|What is your name?
+1|question|Where do you live?
+1|question|How old are you?
+1|question|What time is it now?
+1|question|Who is that boy?
+1|question|When is your birthday?
+1|question|How many dogs do you have?
+1|question|Which bag is yours?
+1|command|Please open the window.
+1|command|Don't run in the hallway.
+1|command|Let's go to the park.
+1|command|Come here, please.
+1|command|Be quiet in the library.
+1|preposition|The cat is [under the table].
+1|preposition|I live in Tokyo.
+1|preposition|Let's meet at the station.
+1|preposition|There is a book [on the desk].
+1|preposition|I go to school [by bus].
+1|preposition|The bank is [next to the] hospital.
+1|pronoun|This book is mine.
+1|pronoun|I play tennis [with him].
+1|pronoun|Their house is very big.
+1|pronoun|Is this pen yours?
+1|pronoun|Please help me.
+1|there|There is a park [near my house].
+1|there|There are [three cats in] the garden.
+1|there|Is there a bank near here?
+1|can|I can swim very fast.
+1|can|Can you play the piano?
+1|can|My sister can't ride a bike.
+1|can|Can I use your eraser?
+1|time|I get up at six.
+1|time|We have no school [on Sunday].
+1|time|My birthday is in May.
+1|want|I want a new bike.
+1|want|What do you want for dinner?
+1|and|I like dogs and cats.||I like cats and dogs.
+1|and|Do you want tea or coffee?||Do you want coffee or tea?
+1|and|I like dogs, [but my sister] likes cats.
+1|very|It is very hot today.
+1|very|This bag is too heavy.
+1|very|Thank you very much.
+1|adverb|I always brush my teeth.
+1|adverb|She [sometimes plays the] guitar.
+2|past|I went to the zoo yesterday.
+2|past|We played soccer [after school].
+2|past|My father [cooked dinner last] night.
+2|past|Did you watch TV last night?
+2|past|I didn't go to school yesterday.
+2|past|She was tired [after the game].
+2|past|We were [in Kyoto last] week.
+2|past|What did you eat for lunch?
+2|past|Where did you go last Sunday?
+2|past|I saw [a big dog] in the park.
+2|progressive|I am reading a book now.
+2|progressive|My mother [is cooking in] the kitchen.
+2|progressive|What are you doing now?
+2|progressive|They are playing in the park.
+2|progressive|I was [watching TV at] eight.
+2|progressive|Were you sleeping [when I called]?
+2|future|I will call you tomorrow.
+2|future|It will be sunny tomorrow.
+2|future|I am [going to visit] my grandma.
+2|future|What are you [going to do] this weekend?
+2|future|Will you come to my party?
+2|future|We are [going to play] tennis after school.
+2|want to|I want to be a doctor.
+2|want to|I [want to eat] pizza for dinner.
+2|want to|Do you want to play a game?
+2|want to|She wants to go to Hawaii.
+2|like doing|I like reading books.
+2|like doing|My brother [enjoys playing video] games.
+2|like doing|I finished doing my homework.
+2|like doing|Let's stop [talking and start] working.
+2|compare|Ken is [taller than] Taro.
+2|compare|This bag is [bigger than that] one.
+2|compare|My dog is [the smallest in] the family.
+2|compare|Tokyo is [the biggest city] in Japan.
+2|compare|I like summer [better than] winter.
+2|compare|I like dogs [the best of] all animals.
+2|compare|She runs [as fast as] her brother.
+2|compare|This book is [more interesting than] that one.
+2|must|You must wear a helmet.
+2|must|You [have to go] to bed now.
+2|must|You should eat more vegetables.
+2|must|You [must not run] here.
+2|must|May I come in?
+2|must|Shall we go to the park?
+2|must|Could you help me, please?
+2|must|Would you like some tea?
+2|because|I stayed home [because I was] sick.
+2|because|It was raining, [so we stayed] inside.
+2|because|When I got home, [my sister was] sleeping.
+2|because|If it rains tomorrow, [we will stay] home.
+2|because|I think [that you are] right.
+2|because|I'll call you [before I leave].
+2|question|How long [does it take] to get there?
+2|question|How much is this T-shirt?
+2|question|Why are you so happy today?
+2|question|How about [going to the] beach?
+2|question|What kind [of music do] you like?
+2|question|Whose umbrella is this?
+2|give|My grandma [gave me a] present.
+2|give|Please show me your new shoes.
+2|give|I will [send you a] letter.
+2|give|Can you tell me [the way to] the station?
+3|perfect|I [have been to] Hawaii twice.
+3|perfect|I [have just finished] my homework.
+3|perfect|Have [you ever seen] a panda?
+3|perfect|I [have never eaten] natto.
+3|perfect|She [has lived in] Osaka for ten years.
+3|perfect|We [have known each other] since we were children.
+3|perfect|Have [you finished your] lunch yet?
+3|perfect|The train [has already left].
+3|perfect|How long [have you lived] here?
+3|perfect|I [haven't read this] book yet.
+3|passive|This cake [was made by] my mother.
+3|passive|English [is spoken in] many countries.
+3|passive|This temple [was built 500] years ago.
+3|passive|The window [was broken by] the wind.
+3|passive|Was [this picture painted] by your sister?
+3|passive|The store [is closed on] Mondays.
+3|passive|Many stars [can be seen] tonight.
+3|passive|The letter [was written in] English.
+3|to do|I went to the library [to borrow some] books.
+3|to do|I have [a lot of homework] to do.
+3|to do|Do you know [how to make] a cake?
+3|to do|It is [important to sleep] well.
+3|to do|It is easy [for me to] swim.
+3|to do|I was [happy to see] my old friend.
+3|to do|Please give me [something to drink].
+3|to do|I don't know [what to say].
+3|ask to|My mother [told me to] clean my room.
+3|ask to|I asked [my brother to] help me.
+3|ask to|The teacher [wants us to] read more books.
+3|ask to|My parents [let me stay] up late.
+3|ask to|This song [makes me happy].
+3|ask to|We [call our dog] Pochi.
+3|ask to|Please [help me carry] this box.
+3|ask to|My mom [made me eat] carrots.
+3|doing|Playing soccer [is a lot] of fun.
+3|doing|Thank you [for helping me].
+3|doing|She is good [at drawing pictures].
+3|doing|How about [having lunch together]?
+3|doing|He left [without saying goodbye].
+3|doing|I am interested [in learning Chinese].
+3|who which|I have a friend [who lives in] Canada.
+3|who which|This is the bag [which I bought] yesterday.
+3|who which|The boy [who is running] is my brother.
+3|who which|The movie [that we saw] was exciting.
+3|who which|Do you know the girl [who is singing]?
+3|who which|This is a book [that was written] by a famous writer.
+3|who which|The cake [that my mother made] was delicious.
+3|who which|I like animals [which can fly].
+3|-ing -ed|The boy [playing the guitar] is my cousin.
+3|-ing -ed|Look at the bird [sitting on the] fence.
+3|-ing -ed|This is a car [made in Japan].
+3|-ing -ed|I read a book [written in English].
+3|-ing -ed|The woman [talking with Ken] is our new teacher.
+3|-ing -ed|We ate the fish [caught by my] father.
+3|where what|I don't know [where he lives].
+3|where what|Do you know [what time it is]?
+3|where what|Please tell me [when the party starts].
+3|where what|I wonder [why she is] so angry.
+3|where what|Can you tell me [how old your sister is]?
+3|where what|I don't know [which bus goes] to the station.
+3|so that|The question was [so hard that] I couldn't answer it.
+3|so that|I was [too tired to] walk any more.
+3|so that|He is [old enough to] drive a car.
+3|so that|Both Ken [and Yumi like] music.
+3|so that|You can have [either tea or] coffee.
+3|so that|Not only my father [but also my] mother can cook well.</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TAGS={be:'be verbs',present:'Every day',question:'Questions',command:'Commands',preposition:'Where?',pronoun:'Pronouns',there:'There is / are',can:'can',time:'When?',want:'want',and:'and / but / or',very:'very / too',adverb:'How often?',past:'Past',progressive:'-ing now',future:'will / going to','want to':'want to','like doing':'like -ing',compare:'Comparing',must:'must / should / may',because:'because / if / when',give:'give me / tell me',perfect:'have + done',passive:'was + made',
+'to do':'to + verb','ask to':'tell / make / let',doing:'-ing words','who which':'who / which / that','-ing -ed':'the boy playing ...','where what':'I know where ...','so that':'so / too / both'};
+const PROPER=new Set(['I',"I'll","I'm",'Ken','Taro','Yumi','Tokyo','Japan','Hawaii','Kyoto','Osaka','Canada','English','Chinese','Pochi','May','Sunday','Mondays','TV','T-shirt']);
+// ---- data
+const Q=[];
+for(const l of $('data').textContent.trim().split('\n')){
+  const [lv,tag,ss]=l.split('|');const all=ss.split('||');const raw=all[0];
+  const end=(raw.match(/[.?!]$/)||['.'])[0];
+  const body=raw.replace(/[.?!]$/,'');const m=body.match(/^(.*?)\[(.*?)\](.*)$/);
+  const pre=m?m[1].trim():'',mid=m?m[2].trim():body,post=m?m[3].trim():'';
+  const s=raw.replace(/[\[\]]/g,'');
+  const norm=x=>x.replace(/[\[\]]/g,'').replace(/[.?!]$/,'').split(/\s+/).map(w=>w.toLowerCase());
+  Q.push({id:Q.length,lv:+lv,tag,s,end,pre,post,part:!!m,tiles:mid.split(' '),ok:all.map(norm)});
+}
+// sets: by level, fixed shuffle inside each level
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const R=rng(20261213),SETS=[];
+for(const lv of [1,2,3]){
+  const qs=Q.filter(q=>q.lv===lv);for(let i=qs.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]]}
+  const n=Math.round(qs.length/15);let i=0;
+  for(let s=0;s<n;s++){const size=Math.floor((qs.length-i)/(n-s));SETS.push({lv,name:`Level ${lv} · Set ${s+1}`,qs:qs.slice(i,i+size)});i+=size}
+}
+$('sub').textContent=`${Q.length} sentences in ${SETS.length} sets`;
+// ---- storage
+const KEY='wordOrder.v1';
+let S={sets:{},seen:{}};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// ---- speech
+const synth=window.speechSynthesis;let voices=[];
+function loadVoices(){
+  if(!synth)return;
+  voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+  const pref=S.voice||(voices.find(v=>/Ava.*Multilingual/i.test(v.name))||voices.find(v=>/Eric/i.test(v.name))||voices.find(v=>/en-US/i.test(v.lang))||voices[0]||{}).name;
+  $('voice').innerHTML=voices.map(v=>`<option${v.name===pref?' selected':''}>${esc(v.name)}</option>`).join('')||'<option>No English voice</option>';
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+$('voice').onchange=e=>{S.voice=e.target.value;save()};
+if(S.speed)$('speed').value=S.speed;
+$('speed').onchange=e=>{S.speed=e.target.value;save()};
+function say(list){
+  if(!synth)return;synth.cancel();
+  const v=voices.find(x=>x.name===$('voice').value);
+  for(const t of list){const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=+$('speed').value;synth.speak(u)}
+}
+// ---- home
+function today(){const d=new Date();return `${d.getMonth()+1}/${d.getDate()}`}
+function renderHome(){
+  $('levels').innerHTML=[1,2,3].map(lv=>`<div class="lv">Level ${lv}${lv===1?' · short sentences':lv===2?' · past, future, comparing':' · Eiken Grade 3 grammar'}</div><div class="grid">${SETS.map((s,i)=>s.lv!==lv?'':(()=>{const r=S.sets[i];return `<button class="set${r?' done':''}" data-i="${i}"><b>Set ${s.name.split('Set ')[1]}</b><small>${s.qs.length} sentences</small>${r?`<span class="sc">${r.score} / ${r.total}</span><small>${esc(r.date)}</small>`:'<small>not yet</small>'}</button>`})()).join('')}</div>`).join('');
+  const checked=Object.keys(S.seen).length;
+  $('totalBadge').textContent=`${checked} / ${Q.length} done`;
+  const miss=Q.filter(q=>S.seen[q.id]===0);
+  $('learnList').innerHTML=miss.map(q=>`<span>${esc(q.s)}</span>`).join('');
+  $('learnNote').textContent=miss.length?`${miss.length} sentences to practice. They leave this list when you get them right.`:(checked?'No sentences to practice right now. Great job!':'Finish a set to see the sentences to practice here.');
+  $('learnBtn').classList.toggle('hide',!miss.length);
+}
+$('levels').onclick=e=>{const b=e.target.closest('.set');if(b){const i=+b.dataset.i;start(SETS[i].qs,SETS[i].name,i)}};
+$('learnBtn').onclick=()=>{const m=Q.filter(q=>S.seen[q.id]===0);start(m.slice(0,15),'Practice',null)};
+// ---- quiz
+let run=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(id){for(const s of ['home','quiz','result'])$(s).classList.toggle('hide',s!==id);window.scrollTo(0,0)}
+function start(qs,name,setIndex){if(!qs.length)return;run={qs:shuffle(qs),name,setIndex,i:0,score:0,miss:[]};show('quiz');ask()}
+function ask(){
+  const q=run.qs[run.i];run.done=false;run.picked=[];
+  let order=shuffle(q.tiles.map((t,i)=>i));let guard=0;while(order.every((v,i)=>v===i)&&q.tiles.length>1&&guard++<5)order=shuffle(order);
+  run.order=order;
+  $('qNum').textContent=`${run.name} · ${run.i+1} / ${run.qs.length}`;
+  $('progBar').style.width=(run.i/run.qs.length*100)+'%';
+  $('tag').textContent=TAGS[q.tag]||q.tag;$('prompt').textContent=q.part?'Put the cards in the box in order.':'Put the cards in order to make a sentence.';$('line').className='line'+(q.part?'':' full');$('pre').textContent=q.pre;$('post').innerHTML=q.part?esc(q.post)+'<span class="end">'+esc(q.end)+'</span>':'';
+  $('fb').classList.add('hide');$('ctrl').classList.remove('hide');$('ctrl2').classList.add('hide');
+  $('ans').className='ans';
+  draw();
+}
+function draw(){
+  const q=run.qs[run.i];
+  $('ans').innerHTML=run.picked.map((t,k)=>`<button class="tile" data-a="${k}">${esc(q.tiles[t])}</button>`).join('')+(q.part?'':`<span class="end">${esc(q.end)}</span>`);
+  $('pool').innerHTML=run.order.map(t=>`<button class="tile" data-t="${t}"${run.picked.includes(t)?' disabled':''}>${esc(q.tiles[t])}</button>`).join('');
+  $('check').disabled=run.picked.length!==q.tiles.length;
+}
+$('pool').onclick=e=>{const b=e.target.closest('.tile');if(!b||run.done||b.disabled)return;run.picked.push(+b.dataset.t);draw()};
+$('ans').onclick=e=>{const b=e.target.closest('.tile');if(!b||run.done)return;run.picked.splice(+b.dataset.a,1);draw()};
+$('clear').onclick=()=>{if(run.done)return;run.picked=[];draw()};
+function finishQ(right,idk){
+  const q=run.qs[run.i];run.done=true;
+  if(right)run.score++;else run.miss.push(q);
+  S.seen[q.id]=right?1:0;save();
+  $('ans').classList.add(right?'ok':'ng');
+  $('fbTitle').textContent=right?'Great!':idk?"Here's the sentence. Let's learn it!":'Almost! Here is the right order.';
+  $('fbTitle').style.color=right?'var(--ok)':'var(--ng)';
+  $('fbText').innerHTML=q.part?esc(q.pre)+' <b>'+esc(q.tiles.join(' '))+'</b> '+esc(q.post)+esc(q.end):esc(q.s);
+  $('fb').classList.remove('hide');$('ctrl').classList.add('hide');$('ctrl2').classList.remove('hide');$('next').focus();
+  say([right?'Great!':'Here is the sentence.',q.s]);
+}
+$('check').onclick=()=>{if(run.done)return;const q=run.qs[run.i];const got=[q.pre,...run.picked.map(t=>q.tiles[t]),q.post].join(' ').trim().split(/\s+/).map(w=>w.toLowerCase());finishQ(q.ok.some(o=>o.join(' ')===got.join(' ')),false)};
+$('idk').onclick=()=>{if(run.done)return;const q=run.qs[run.i];run.picked=q.tiles.map((t,i)=>i);draw();finishQ(false,true)};
+$('next').onclick=()=>{run.i++;if(run.i<run.qs.length)ask();else finish()};
+$('quit').onclick=()=>{synth&&synth.cancel();run=null;renderHome();show('home')};
+function finish(){
+  synth&&synth.cancel();
+  if(run.setIndex!==null)S.sets[run.setIndex]={score:run.score,total:run.qs.length,date:today()};save();
+  $('rTitle').textContent=run.name;
+  $('rScore').textContent=`${run.score} / ${run.qs.length}`;
+  const p=run.score/run.qs.length;
+  $('rMsg').textContent=p===1?'Perfect! You made every sentence.':p>=.8?'Very good! Just a few to practice.':"Good try! Let's practice the missed sentences.";
+  $('rMiss').innerHTML=run.miss.map(q=>`<li>${esc(q.s)}</li>`).join('');
+  $('retry').classList.toggle('hide',!run.miss.length);
+  $('rReset').classList.toggle('hide',run.setIndex===null);
+  show('result');say([`You got ${run.score} out of ${run.qs.length}.`]);
+}
+$('retry').onclick=()=>start(run.miss,run.name+' (again)',null);
+$('home2').onclick=()=>{run=null;renderHome();show('home')};
+$('rReset').onclick=()=>{if(run.setIndex===null)return;delete S.sets[run.setIndex];for(const q of SETS[run.setIndex].qs)delete S.seen[q.id];save();run=null;renderHome();show('home')};
+$('resetBtn').onclick=()=>{$('resetBox').classList.remove('hide');$('resetNo').focus()};
+$('resetNo').onclick=()=>$('resetBox').classList.add('hide');
+$('resetYes').onclick=()=>{S.sets={};S.seen={};save();$('resetBox').classList.add('hide');renderHome()};
+function resultText(){const d=new Date();const done=SETS.map((s,i)=>S.sets[i]?`${s.name}: ${S.sets[i].score}/${S.sets[i].total}`:null).filter(Boolean);const miss=Q.filter(q=>S.seen[q.id]===0).map(q=>'× '+q.s);return [`Word Order の結果 (${d.getMonth()+1}/${d.getDate()})`,...done,'',...miss].join('\n')}
+$('sendBtn').onclick=async()=>{const txt=resultText();if(!Object.keys(S.sets).length){$('copied').textContent='まだ結果がありません';return}
+  if(navigator.share){try{await navigator.share({title:'Word Order',text:txt});$('copied').textContent='';return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='コピーしました'}catch(e){$('copied').textContent='コピーできませんでした'}};
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+renderHome();
+}
+</script>
+</body>
+</html>
